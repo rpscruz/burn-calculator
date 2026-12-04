@@ -92,54 +92,34 @@
         margin: 0 !important;
         padding: 10px !important;
       }
-      /* Force desktop 2-column layout in print to match original clinical form */
-      .print-top-grid {
-        display: grid !important;
-        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-        gap: 14px !important;
-        padding-bottom: 10px !important;
+      /* Hide interactive web layout & show streamlined PDF clinical sheet */
+      .web-only-sheet {
+        display: none !important;
       }
-      .print-top-left {
-        grid-column: span 5 / span 5 !important;
-        gap: 8px !important;
+      #print-report-view {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
       }
-      .print-top-right {
-        grid-column: span 7 / span 7 !important;
+      #print-report-view #burn-svg {
+        max-width: 390px !important;
+        max-height: 250px !important;
       }
-      .print-bottom-grid {
-        display: grid !important;
-        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-        gap: 14px !important;
-        padding-top: 10px !important;
+      #print-report-view table th,
+      #print-report-view table td {
+        padding-top: 1.5px !important;
+        padding-bottom: 1.5px !important;
+        font-size: 8.8px !important;
+        line-height: 1.15 !important;
       }
-      .print-bottom-left {
-        grid-column: span 8 / span 8 !important;
-      }
-      .print-bottom-right {
-        grid-column: span 4 / span 4 !important;
-        gap: 8px !important;
-      }
-      /* Keep SVG size compact so entire chart fits on 1 page */
-      #burn-svg {
-        max-width: 440px !important;
-      }
-      /* Compact table cell padding for single-page print */
-      #lund-table-body td,
-      table thead th,
-      table tfoot td {
-        padding-top: 2px !important;
-        padding-bottom: 2px !important;
-        font-size: 9.5px !important;
-      }
-      input {
-        background-color: transparent !important;
-      }
-      input[type="number"],
-      input[type="text"],
-      input[type="datetime-local"] {
-        color: #000000 !important;
-        font-weight: 700 !important;
-      }
+    }
+
+    /* Hidden on screen; rendered cleanly when printing or exporting to PDF */
+    #print-report-view {
+      display: none;
     }
   </style>
 </head>
@@ -171,7 +151,7 @@
   </div>
 
   <!-- MAIN CLINICAL SHEET CONTAINER -->
-  <main class="sheet-container max-w-6xl mx-auto bg-white border-2 border-slate-900 rounded-xl shadow-lg p-4 sm:p-6 md:p-8">
+  <main class="sheet-container web-only-sheet max-w-6xl mx-auto bg-white border-2 border-slate-900 rounded-xl shadow-lg p-4 sm:p-6 md:p-8">
 
     <!-- UPPER SECTION: Left Fluids/Patient Info & Right Interactive Burn Diagram -->
     <div class="print-top-grid grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6 border-b-2 border-slate-900">
@@ -701,6 +681,101 @@
     </section>
 
   </main>
+
+  <!-- STREAMLINED PDF / PRINT REPORT VIEW (Shown on Print / PDF Export) -->
+  <section id="print-report-view" aria-hidden="true">
+    <div class="border-2 border-slate-900 p-3 bg-white text-slate-950 space-y-2.5">
+      <!-- Report Header -->
+      <div class="flex items-baseline justify-between border-b-2 border-slate-900 pb-1.5">
+        <div>
+          <h2 class="text-base font-extrabold tracking-tight">Preliminary Assessment Burn Diagram</h2>
+          <p class="text-[9px] text-slate-700 font-medium">Lund &amp; Browder TBSA &amp; Modified Brooke's Resuscitation Summary</p>
+        </div>
+        <div class="text-right text-[9px] font-bold">
+          <span>Age Group: </span><span id="pdf-age-group" class="underline">Adult</span>
+        </div>
+      </div>
+
+      <!-- Compact Patient & Anthropometrics Strip -->
+      <div class="grid grid-cols-4 gap-2 border border-slate-800 p-2 text-[9px] bg-slate-50/50">
+        <div><span class="font-bold">Name:</span> <span id="pdf-name">—</span></div>
+        <div><span class="font-bold">Age:</span> <span id="pdf-age">—</span></div>
+        <div><span class="font-bold">Injury Time:</span> <span id="pdf-injury-time">—</span></div>
+        <div><span class="font-bold">Pre-Hosp Fluid:</span> <span id="pdf-prehospital">0 mL</span></div>
+        <div><span class="font-bold">Height:</span> <span id="pdf-height">—</span></div>
+        <div><span class="font-bold">Weight:</span> <span id="pdf-weight">—</span></div>
+        <div><span class="font-bold">Total BSA:</span> <span id="pdf-total-bsa">— m²</span></div>
+        <div><span class="font-bold">Burned BSA:</span> <span id="pdf-burned-bsa">— m²</span></div>
+        <div class="col-span-4 border-t border-slate-300 pt-1">
+          <span class="font-bold">Cause of Burn:</span> <span id="pdf-causes">None noted</span>
+        </div>
+      </div>
+
+      <!-- Middle Grid: Shaded SVG Diagram (Left) + Lund & Browder Table (Right) -->
+      <div class="grid grid-cols-12 gap-3 items-start">
+        <div class="col-span-5 border border-slate-800 p-1.5 flex flex-col items-center">
+          <div id="pdf-svg-slot" class="w-full flex justify-center"></div>
+          <div class="w-full grid grid-cols-3 gap-1 mt-1 pt-1 border-t border-slate-300 text-center text-[9px]">
+            <div><span class="font-semibold">2°:</span> <span id="pdf-kpi-2nd" class="font-bold">0.0%</span></div>
+            <div><span class="font-semibold">3°:</span> <span id="pdf-kpi-3rd" class="font-bold">0.0%</span></div>
+            <div><span class="font-semibold">TBSA:</span> <span id="pdf-kpi-total" class="font-extrabold">0.0%</span></div>
+          </div>
+        </div>
+
+        <div class="col-span-7 border border-slate-800">
+          <table class="w-full border-collapse text-center">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-900 font-bold">
+                <th class="border-r border-slate-700 px-1 text-left">Area</th>
+                <th class="border-r border-slate-600 px-1">0–1y</th>
+                <th class="border-r border-slate-600 px-1">1–4y</th>
+                <th class="border-r border-slate-600 px-1">5–9y</th>
+                <th class="border-r border-slate-600 px-1">10–14y</th>
+                <th class="border-r border-slate-600 px-1">15y</th>
+                <th class="border-r border-slate-800 px-1">Adult</th>
+                <th class="border-r border-slate-600 px-1">2°</th>
+                <th class="border-r border-slate-600 px-1">3°</th>
+                <th class="px-1">TBSA%</th>
+              </tr>
+            </thead>
+            <tbody id="pdf-lund-table-body"></tbody>
+            <tfoot>
+              <tr class="border-t-2 border-slate-900 font-extrabold bg-slate-100">
+                <td colspan="7" class="border-r border-slate-800 px-1.5 text-right">TOTAL</td>
+                <td id="pdf-total-2nd" class="border-r border-slate-600 px-1">0</td>
+                <td id="pdf-total-3rd" class="border-r border-slate-600 px-1">0</td>
+                <td id="pdf-total-tbsa" class="px-1 bg-sky-100">0%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Simplified Fluids & Clinical Triage Strip -->
+      <div class="grid grid-cols-12 gap-2.5 border border-slate-800 p-2 text-[9px] leading-snug">
+        <div class="col-span-7 border-r border-slate-300 pr-2 space-y-0.5">
+          <div class="font-bold underline">Modified Brooke's (2 mL &times; kg &times; %TBSA) &amp; Maintenance (4–2–1)</div>
+          <div>
+            <span class="font-semibold">24h Total:</span> <span id="pdf-resus-total" class="font-bold">— mL</span> |
+            <span class="font-semibold">First 8h:</span> <span id="pdf-resus-8h" class="font-bold">— mL</span> (<span id="pdf-resus-8h-rate">— mL/hr</span>) |
+            <span class="font-semibold">Next 16h:</span> <span id="pdf-resus-16h" class="font-bold">— mL</span> (<span id="pdf-resus-16h-rate">— mL/hr</span>)
+          </div>
+          <div id="pdf-resus-rem-row" class="hidden font-semibold">
+            Remaining 1st 8h (after pre-hospital): <span id="pdf-resus-8h-rem">—</span>
+          </div>
+          <div>
+            <span class="font-semibold">4–2–1 Maintenance:</span> <span id="pdf-maint-rate" class="font-bold">— mL/hr</span> (add D5 to maintenance) |
+            <span class="font-semibold">Target UOP (0.5–1 mL/kg/hr):</span> <span id="pdf-uop-range" class="font-bold">— mL/hr</span>
+          </div>
+        </div>
+        <div class="col-span-5 space-y-0.5">
+          <div class="font-bold underline">Disposition &amp; Care Notes</div>
+          <div><span class="font-semibold">Admission:</span> <span id="pdf-admission-note">&lt;10% floor | 10–14% intermediate | &ge;15% or inhalation ICU</span></div>
+          <div><span class="font-semibold">Labs &amp; Lines:</span> CBC, chem 10, lactate, ABG/VBG; repeat 4h if &ge;15%. &gt;15% consider central access, NGT, Foley, OR/sedation.</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <script>
     /**
@@ -1276,18 +1351,117 @@
     }
 
     /**
-     * Prepares form values and triggers the browser print/PDF dialog with full shading preserved.
+     * Populates the simplified PDF/print sheet with current values and shaded diagram,
+     * then opens the print/PDF dialog.
      */
     function printClinicalForm() {
-      // Ensure all input values are reflected in DOM attributes before printing
-      document.querySelectorAll('input').forEach(inp => {
-        if (inp.type === 'checkbox') {
-          if (inp.checked) inp.setAttribute('checked', 'checked');
-          else inp.removeAttribute('checked');
-        } else {
-          inp.setAttribute('value', inp.value);
+      // Sync live values first so totals, BSA, and fluid rates are up to date
+      recalculateAll();
+
+      const name = document.getElementById('patient-name').value.trim() || '—';
+      const ageVal = document.getElementById('patient-age').value.trim() || '—';
+      const ageText = ageVal === '—' ? '—' : `${ageVal} ${activeAgeUnit}`;
+      const injuryRaw = document.getElementById('injury-datetime').value;
+      const injuryText = injuryRaw ? injuryRaw.replace('T', ' ') : '—';
+      const prehospVal = parseFloat(document.getElementById('prehospital-fluid').value) || 0;
+      const heightVal = document.getElementById('patient-height').value.trim();
+      const weightVal = document.getElementById('patient-weight').value.trim();
+
+      const checkedCauses = Array.from(document.querySelectorAll('.cause-cb:checked')).map(cb => {
+        if (cb.value === 'Other') {
+          const otherTxt = document.getElementById('other-cause-text').value.trim();
+          return otherTxt ? `Other (${otherTxt})` : 'Other';
         }
+        return cb.value;
       });
+
+      document.getElementById('pdf-name').textContent = name;
+      document.getElementById('pdf-age').textContent = ageText;
+      document.getElementById('pdf-age-group').textContent = AGE_LABELS[activeAgeCol];
+      document.getElementById('pdf-injury-time').textContent = injuryText;
+      document.getElementById('pdf-prehospital').textContent = `${prehospVal.toLocaleString()} mL`;
+      document.getElementById('pdf-height').textContent = heightVal ? `${heightVal} cm` : '—';
+      document.getElementById('pdf-weight').textContent = weightVal ? `${weightVal} kg` : '—';
+      document.getElementById('pdf-total-bsa').textContent = document.getElementById('calc-total-bsa').textContent;
+      document.getElementById('pdf-burned-bsa').textContent = document.getElementById('calc-burned-bsa').textContent;
+      document.getElementById('pdf-causes').textContent = checkedCauses.length ? checkedCauses.join(', ') : 'None noted';
+
+      // Clone shaded SVG diagram into print container
+      const svgSlot = document.getElementById('pdf-svg-slot');
+      const liveSvg = document.getElementById('burn-svg');
+      svgSlot.innerHTML = '';
+      if (liveSvg) {
+        const clonedSvg = liveSvg.cloneNode(true);
+        clonedSvg.removeAttribute('id');
+        svgSlot.appendChild(clonedSvg);
+      }
+
+      // Build clean table rows for PDF with exact computed 2°, 3°, and TBSA% values
+      const pdfTbody = document.getElementById('pdf-lund-table-body');
+      pdfTbody.innerHTML = '';
+      LUND_DATA.forEach(item => {
+        const st = regionState[item.id];
+        const rowTotal = st.deg2 + st.deg3;
+        const tr = document.createElement('tr');
+        tr.className = rowTotal > 0 ? 'border-b border-slate-500 bg-rose-50/70' : 'border-b border-slate-400';
+
+        let rowHtml = `<td class="border-r border-slate-700 px-1 text-left font-semibold">${item.name}</td>`;
+        item.values.forEach((v, idx) => {
+          const isActiveSelected = (idx === activeAgeCol && rowTotal > 0);
+          const isActiveCol = (idx === activeAgeCol);
+          const cls = isActiveSelected
+            ? 'bg-rose-200 font-extrabold text-rose-950'
+            : (isActiveCol ? 'bg-amber-100/80 font-bold' : '');
+          rowHtml += `<td class="border-r border-slate-500 px-1 ${cls}">${v}</td>`;
+        });
+        rowHtml += `
+          <td class="border-r border-slate-600 px-1 font-semibold">${formatNum(st.deg2)}</td>
+          <td class="border-r border-slate-600 px-1 font-semibold">${formatNum(st.deg3)}</td>
+          <td class="px-1 font-bold ${rowTotal > 0 ? 'bg-sky-100 text-sky-950' : ''}">${formatNum(rowTotal)}</td>
+        `;
+        tr.innerHTML = rowHtml;
+        pdfTbody.appendChild(tr);
+      });
+
+      document.getElementById('pdf-total-2nd').textContent = document.getElementById('total-2nd').textContent;
+      document.getElementById('pdf-total-3rd').textContent = document.getElementById('total-3rd').textContent;
+      document.getElementById('pdf-total-tbsa').textContent = document.getElementById('total-tbsa').textContent;
+      document.getElementById('pdf-kpi-2nd').textContent = document.getElementById('kpi-2nd').textContent;
+      document.getElementById('pdf-kpi-3rd').textContent = document.getElementById('kpi-3rd').textContent;
+      document.getElementById('pdf-kpi-total').textContent = document.getElementById('kpi-total').textContent;
+
+      // Sync fluid resuscitation & disposition values
+      document.getElementById('pdf-resus-total').textContent = document.getElementById('calc-resus-total').textContent;
+      document.getElementById('pdf-resus-8h').textContent = document.getElementById('calc-resus-8h').textContent;
+      document.getElementById('pdf-resus-8h-rate').textContent = document.getElementById('calc-resus-8h-rate').textContent;
+      document.getElementById('pdf-resus-16h').textContent = document.getElementById('calc-resus-16h').textContent;
+      document.getElementById('pdf-resus-16h-rate').textContent = document.getElementById('calc-resus-16h-rate').textContent;
+      document.getElementById('pdf-maint-rate').textContent = document.getElementById('calc-maint-rate').textContent;
+
+      const uopText = document.getElementById('uop-target-display').classList.contains('hidden')
+        ? '0.5–1 mL/kg/hr'
+        : document.getElementById('calc-uop-range').textContent;
+      document.getElementById('pdf-uop-range').textContent = uopText;
+
+      const remRow = document.getElementById('pdf-resus-rem-row');
+      const liveRemNote = document.getElementById('prehospital-adjusted-note');
+      if (!liveRemNote.classList.contains('hidden')) {
+        document.getElementById('pdf-resus-8h-rem').textContent = document.getElementById('calc-resus-8h-rem').textContent;
+        remRow.classList.remove('hidden');
+      } else {
+        remRow.classList.add('hidden');
+      }
+
+      const totalTBSA = parseFloat(document.getElementById('total-tbsa').textContent) || 0;
+      const hasInhalation = document.getElementById('cb-inhalation').checked;
+      let admitSummary = '<10% TBSA: Floor';
+      if (totalTBSA >= 15 || hasInhalation) {
+        admitSummary = 'ICU (≥15% TBSA, inhalation injury, or intubated child/SJS/SSSS)';
+      } else if (totalTBSA >= 10) {
+        admitSummary = 'Intermediate (10–14% TBSA)';
+      }
+      document.getElementById('pdf-admission-note').textContent = admitSummary;
+
       window.print();
     }
 
