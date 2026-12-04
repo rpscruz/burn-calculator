@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preliminary Assessment Burn Diagram — Lund &amp; Browder Chart</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Interactive SVG Body Segment Styling */
+    .body-segment {
+      fill: #ffffff;
+      stroke: #334155;
+      stroke-width: 1.35;
+      cursor: pointer;
+      transition: opacity 0.15s ease, filter 0.15s ease;
+    }
+
+    .body-segment:hover {
+      filter: brightness(0.92);
+      stroke: #0284c7;
+      stroke-width: 2;
+    }
+
+    .body-segment.deg-2 {
+      fill: url(#hatch2nd);
+    }
+
+    .body-segment.deg-3 {
+      fill: #111827;
+    }
+
+    .dashed-divider {
+      stroke: #334155;
+      stroke-width: 1.35;
+      stroke-dasharray: 4 3;
+      fill: none;
+      pointer-events: none;
+    }
+
+    .body-outline-detail {
+      stroke: #334155;
+      stroke-width: 1.15;
+      fill: none;
+      pointer-events: none;
+    }
+
+    /* Custom Number Input Spinners Removal for Clean Table Cells */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Print Media Styles for Clinical Chart Output */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.3in;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 10px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .sheet-container {
+        box-shadow: none !important;
+        border: 1.5px solid #000000 !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 10px !important;
+      }
+      /* Force desktop 2-column layout in print to match original clinical form */
+      .print-top-grid {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        padding-bottom: 10px !important;
+      }
+      .print-top-left {
+        grid-column: span 5 / span 5 !important;
+        gap: 8px !important;
+      }
+      .print-top-right {
+        grid-column: span 7 / span 7 !important;
+      }
+      .print-bottom-grid {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        padding-top: 10px !important;
+      }
+      .print-bottom-left {
+        grid-column: span 8 / span 8 !important;
+      }
+      .print-bottom-right {
+        grid-column: span 4 / span 4 !important;
+        gap: 8px !important;
+      }
+      /* Keep SVG size compact so entire chart fits on 1 page */
+      #burn-svg {
+        max-width: 440px !important;
+      }
+      /* Compact table cell padding for single-page print */
+      #lund-table-body td,
+      table thead th,
+      table tfoot td {
+        padding-top: 2px !important;
+        padding-bottom: 2px !important;
+        font-size: 9.5px !important;
+      }
+      input {
+        background-color: transparent !important;
+      }
+      input[type="number"],
+      input[type="text"],
+      input[type="datetime-local"] {
+        color: #000000 !important;
+        font-weight: 700 !important;
+      }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 antialiased">
+
+  <!-- Top Action Toolbar (Hidden on Print) -->
+  <div class="no-print max-w-6xl mx-auto mb-4 bg-white border border-slate-300 rounded-xl shadow-sm p-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
+        LB
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Interactive Burn Assessment Chart</h1>
+        <p class="text-xs text-slate-500">Click body segments or edit table values to compute TBSA &amp; fluid resuscitation</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="copy-summary-btn" onclick="copyClinicalSummary()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition flex items-center gap-1.5">
+        <span id="copy-summary-text">Copy Summary</span>
+      </button>
+      <button type="button" onclick="resetForm()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+        Reset Chart
+      </button>
+      <button type="button" onclick="printClinicalForm()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm">
+        Print Form
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CLINICAL SHEET CONTAINER -->
+  <main class="sheet-container max-w-6xl mx-auto bg-white border-2 border-slate-900 rounded-xl shadow-lg p-4 sm:p-6 md:p-8">
+
+    <!-- UPPER SECTION: Left Fluids/Patient Info & Right Interactive Burn Diagram -->
+    <div class="print-top-grid grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6 border-b-2 border-slate-900">
+
+      <!-- LEFT COLUMN (5 cols on lg) -->
+      <div class="print-top-left lg:col-span-5 flex flex-col justify-between space-y-4">
+
+        <!-- Patient Demographics & Cause of Burn -->
+        <div class="space-y-3 text-xs">
+          <div>
+            <label for="patient-name" class="block font-bold text-slate-800 mb-0.5">Name</label>
+            <input type="text" id="patient-name" placeholder="Patient Full Name" class="w-full border-b-2 border-slate-800 py-1 px-1.5 text-sm font-medium focus:outline-none focus:border-sky-600" />
+          </div>
+
+          <div class="grid grid-cols-12 gap-3">
+            <div class="col-span-5">
+              <div class="flex items-center justify-between mb-0.5">
+                <label for="patient-age" class="font-bold text-slate-800">Age</label>
+                <div class="no-print inline-flex rounded border border-slate-400 overflow-hidden text-[10px] font-bold">
+                  <button type="button" id="age-unit-yr" onclick="setAgeUnit('yr')" class="px-1.5 py-0.5 bg-slate-800 text-white transition">yr</button>
+                  <button type="button" id="age-unit-mo" onclick="setAgeUnit('mo')" class="px-1.5 py-0.5 bg-white text-slate-700 hover:bg-slate-100 transition">mo</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  id="patient-age"
+                  min="0"
+                  max="120"
+                  step="0.1"
+                  value="30"
+                  oninput="handleAgeChange()"
+                  class="w-full border-b-2 border-slate-800 py-1 px-1.5 text-sm font-bold text-sky-800 focus:outline-none focus:border-sky-600"
+                />
+              </div>
+              <span id="age-bracket-badge" class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                Group: Adult
+              </span>
+            </div>
+            <div class="col-span-7">
+              <label for="injury-datetime" class="block font-bold text-slate-800 mb-0.5">Date/Time of Injury</label>
+              <input type="datetime-local" id="injury-datetime" class="w-full border-b-2 border-slate-800 py-1 px-1 text-xs font-medium focus:outline-none focus:border-sky-600" />
+            </div>
+          </div>
+
+          <!-- Cause of Burn Box -->
+          <div class="border-2 border-slate-900 rounded-lg p-3">
+            <h3 class="font-bold text-slate-900 uppercase tracking-wide mb-2">CAUSE OF BURN</h3>
+            <div class="grid grid-cols-2 gap-y-1.5 gap-x-2 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Chemical" />
+                <span>Chemical</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="cb-inhalation" onchange="recalculateAll()" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Inhalation Injury" />
+                <span class="font-medium">Inhalation Injury</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Contact" />
+                <span>Contact</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Metabolic" />
+                <span>Metabolic</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Electrical" />
+                <span>Electrical</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Scald" />
+                <span>Scald</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Flame" />
+                <span>Flame</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input type="checkbox" id="cb-other" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Other" />
+                <span>Other:</span>
+                <input type="text" id="other-cause-text" class="w-full border-b border-slate-700 px-1 text-xs focus:outline-none" />
+              </div>
+              <label class="col-span-2 flex items-center gap-2 cursor-pointer pt-0.5">
+                <input type="checkbox" class="cause-cb w-3.5 h-3.5 accent-slate-900 rounded" value="Questionable Circumstances" />
+                <span>Questionable Circumstances</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Anthropometrics & Body Surface Area -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="patient-height" class="block font-bold text-slate-800 mb-0.5">Height (cm)</label>
+              <input
+                type="number"
+                id="patient-height"
+                min="30"
+                max="250"
+                step="0.5"
+                placeholder="e.g. 170"
+                oninput="recalculateAll()"
+                class="w-full border-b-2 border-slate-800 py-1 px-1.5 text-sm font-semibold focus:outline-none focus:border-sky-600"
+              />
+            </div>
+            <div>
+              <label for="patient-weight" class="block font-bold text-slate-800 mb-0.5">Weight (kg)</label>
+              <input
+                type="number"
+                id="patient-weight"
+                min="1"
+                max="350"
+                step="0.1"
+                placeholder="e.g. 70"
+                oninput="recalculateAll()"
+                class="w-full border-b-2 border-slate-800 py-1 px-1.5 text-sm font-semibold focus:outline-none focus:border-sky-600"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="flex items-baseline justify-between border-b-2 border-slate-800 pb-1">
+              <span class="font-bold text-slate-800">Total Body Surface (m&sup2;):</span>
+              <span id="calc-total-bsa" class="font-bold text-sm text-slate-900">— m&sup2;</span>
+            </div>
+            <div class="flex items-baseline justify-between border-b-2 border-slate-800 pb-1">
+              <span class="font-bold text-slate-800">Body Surface Area Burned (m&sup2;):</span>
+              <span id="calc-burned-bsa" class="font-bold text-sm text-rose-700">— m&sup2;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Preliminary Assessment Burn Diagram (7 cols on lg) -->
+      <div class="print-top-right lg:col-span-7 flex flex-col items-center justify-between">
+        <div class="text-center mb-2">
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 font-serif">
+            Preliminary Assessment<br />Burn Diagram
+          </h2>
+          <p id="hover-readout" class="no-print mt-1.5 h-5 text-xs font-semibold text-sky-700">
+            Hover or click any body region below to mark 2nd or 3rd degree burns
+          </p>
+        </div>
+
+        <!-- Click Tool / Brush Mode Selector Placed Directly Above Body Diagram -->
+        <div class="no-print w-full max-w-xl mb-2.5 px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl flex flex-wrap items-center justify-center gap-1.5 shadow-xs">
+          <span class="text-xs font-bold text-slate-700 mr-1">Click Tool:</span>
+          <button type="button" id="tool-cycle" onclick="setActiveTool('cycle')" class="tool-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition">
+            Cycle (0 &rarr; 2&deg; &rarr; 3&deg;)
+          </button>
+          <button type="button" id="tool-2nd" onclick="setActiveTool('2nd')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+            <span class="w-3 h-3 inline-block border border-slate-700" style="background: repeating-linear-gradient(45deg, #334155, #334155 1.5px, #fff 1.5px, #fff 4px);"></span>
+            2nd Degree
+          </button>
+          <button type="button" id="tool-3rd" onclick="setActiveTool('3rd')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+            <span class="w-3 h-3 inline-block bg-slate-900 border border-slate-900"></span>
+            3rd Degree
+          </button>
+          <button type="button" id="tool-clear" onclick="setActiveTool('clear')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Erase / Clear
+          </button>
+        </div>
+
+        <!-- Interactive SVG Human Body Diagram (Posterior Left, Anterior Right) -->
+        <div class="w-full max-w-xl flex flex-col items-center">
+          <svg id="burn-svg" viewBox="0 0 600 500" class="w-full h-auto select-none">
+            <defs>
+              <!-- Diagonal Hatch Pattern for 2nd Degree Burns matching original chart -->
+              <pattern id="hatch2nd" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <rect width="6" height="6" fill="#ffffff" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#1e293b" stroke-width="2.1" />
+              </pattern>
+            </defs>
+
+            <!-- View Headers -->
+            <text x="150" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.06em">POSTERIOR (BACK)</text>
+            <text x="450" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.06em">ANTERIOR (FRONT)</text>
+
+            <!-- ========================================================= -->
+            <!-- POSTERIOR FIGURE (Centered around x = 150)                -->
+            <!-- ========================================================= -->
+            <g id="posterior-figure">
+              <!-- Posterior Head -->
+              <path class="body-segment" data-region="head" data-part="post" data-label="Head (Posterior)"
+                d="M 131,52 C 131,34 169,34 169,52 C 170,66 164,77 150,77 C 136,77 130,66 131,52 Z" />
+
+              <!-- Posterior Neck -->
+              <path class="body-segment" data-region="neck" data-part="post" data-label="Neck (Posterior)"
+                d="M 138,75 Q 150,79 162,75 L 164,89 Q 150,93 136,89 Z" />
+
+              <!-- Posterior Trunk -->
+              <path class="body-segment" data-region="post_trunk" data-part="full" data-label="Posterior Trunk"
+                d="M 136,89 Q 150,93 164,89 L 192,96 L 185,142 L 183,186 L 117,186 L 115,142 L 108,96 Z" />
+
+              <!-- Left Buttock (Viewer Left on Posterior View) -->
+              <path class="body-segment" data-region="l_buttock" data-part="full" data-label="Left Buttock"
+                d="M 117,186 L 150,186 L 150,224 Q 132,226 113,218 Z" />
+
+              <!-- Right Buttock (Viewer Right on Posterior View) -->
+              <path class="body-segment" data-region="r_buttock" data-part="full" data-label="Right Buttock"
+                d="M 150,186 L 183,186 L 187,218 Q 168,226 150,224 Z" />
+
+              <!-- Left Upper Arm (Posterior - Viewer Left) -->
+              <path class="body-segment" data-region="l_u_arm" data-part="post" data-label="Left Upper Arm (Posterior)"
+                d="M 108,96 L 115,142 L 99,180 L 84,175 L 97,125 Q 100,103 108,96 Z" />
+
+              <!-- Left Lower Arm (Posterior - Viewer Left) -->
+              <path class="body-segment" data-region="l_l_arm" data-part="post" data-label="Left Lower Arm (Posterior)"
+                d="M 84,175 L 99,180 L 82,235 L 70,231 Z" />
+
+              <!-- Left Hand (Posterior - Viewer Left) -->
+              <path class="body-segment" data-region="l_hand" data-part="post" data-label="Left Hand (Posterior)"
+                d="M 70,231 L 82,235 L 84,250 L 79,268 L 73,268 L 70,272 L 64,270 L 58,266 L 56,252 L 62,240 Z" />
+
+              <!-- Right Upper Arm (Posterior - Viewer Right) -->
+              <path class="body-segment" data-region="r_u_arm" data-part="post" data-label="Right Upper Arm (Posterior)"
+                d="M 192,96 L 185,142 L 201,180 L 216,175 L 203,125 Q 200,103 192,96 Z" />
+
+              <!-- Right Lower Arm (Posterior - Viewer Right) -->
+              <path class="body-segment" data-region="r_l_arm" data-part="post" data-label="Right Lower Arm (Posterior)"
+                d="M 216,175 L 201,180 L 218,235 L 230,231 Z" />
+
+              <!-- Right Hand (Posterior - Viewer Right) -->
+              <path class="body-segment" data-region="r_hand" data-part="post" data-label="Right Hand (Posterior)"
+                d="M 230,231 L 218,235 L 216,250 L 221,268 L 227,268 L 230,272 L 236,270 L 242,266 L 244,252 L 238,240 Z" />
+
+              <!-- Left Thigh (Posterior - Viewer Left) -->
+              <path class="body-segment" data-region="l_thigh" data-part="post" data-label="Left Thigh (Posterior)"
+                d="M 113,218 Q 132,226 150,224 L 146,315 L 120,315 Z" />
+
+              <!-- Left Leg (Posterior - Viewer Left) -->
+              <path class="body-segment" data-region="l_leg" data-part="post" data-label="Left Lower Leg (Posterior)"
+                d="M 120,315 L 146,315 L 142,418 L 128,418 L 118,365 Z" />
+
+              <!-- Left Foot (Posterior - Viewer Left) -->
+              <path class="body-segment" data-region="l_foot" data-part="post" data-label="Left Foot (Posterior)"
+                d="M 128,418 L 142,418 L 143,438 Q 132,443 122,436 Z" />
+
+              <!-- Right Thigh (Posterior - Viewer Right) -->
+              <path class="body-segment" data-region="r_thigh" data-part="post" data-label="Right Thigh (Posterior)"
+                d="M 150,224 Q 168,226 187,218 L 180,315 L 154,315 Z" />
+
+              <!-- Right Leg (Posterior - Viewer Right) -->
+              <path class="body-segment" data-region="r_leg" data-part="post" data-label="Right Lower Leg (Posterior)"
+                d="M 154,315 L 180,315 L 182,365 L 172,418 L 158,418 Z" />
+
+              <!-- Right Foot (Posterior - Viewer Right) -->
+              <path class="body-segment" data-region="r_foot" data-part="post" data-label="Right Foot (Posterior)"
+                d="M 158,418 L 172,418 L 178,436 Q 168,443 157,438 Z" />
+
+              <!-- Anatomical Detail Lines (Posterior) -->
+              <path class="body-outline-detail" d="M 150,174 L 150,224" />
+              <path class="dashed-divider" d="M 136,89 Q 150,93 164,89" />
+              <path class="dashed-divider" d="M 108,96 L 115,142" />
+              <path class="dashed-divider" d="M 192,96 L 185,142" />
+            </g>
+
+            <!-- ========================================================= -->
+            <!-- ANTERIOR FIGURE (Centered around x = 450)                 -->
+            <!-- ========================================================= -->
+            <g id="anterior-figure">
+              <!-- Anterior Head -->
+              <path class="body-segment" data-region="head" data-part="ant" data-label="Head (Anterior)"
+                d="M 431,52 C 431,34 469,34 469,52 C 470,67 462,79 450,79 C 438,79 430,67 431,52 Z" />
+
+              <!-- Anterior Neck -->
+              <path class="body-segment" data-region="neck" data-part="ant" data-label="Neck (Anterior)"
+                d="M 438,76 Q 450,81 462,76 L 464,90 Q 450,95 436,90 Z" />
+
+              <!-- Anterior Trunk -->
+              <path class="body-segment" data-region="ant_trunk" data-part="full" data-label="Anterior Trunk"
+                d="M 436,90 Q 450,95 464,90 L 492,96 L 485,142 L 484,196 L 458,214 L 442,214 L 416,196 L 415,142 L 408,96 Z" />
+
+              <!-- Genitalia -->
+              <path class="body-segment" data-region="genitalia" data-part="full" data-label="Genitalia (1%)"
+                d="M 442,214 L 458,214 L 454,230 L 446,230 Z" />
+
+              <!-- Right Upper Arm (Anterior - Viewer Left) -->
+              <path class="body-segment" data-region="r_u_arm" data-part="ant" data-label="Right Upper Arm (Anterior)"
+                d="M 408,96 L 415,142 L 399,180 L 384,175 L 397,125 Q 400,103 408,96 Z" />
+
+              <!-- Right Lower Arm (Anterior - Viewer Left) -->
+              <path class="body-segment" data-region="r_l_arm" data-part="ant" data-label="Right Lower Arm (Anterior)"
+                d="M 384,175 L 399,180 L 382,235 L 370,231 Z" />
+
+              <!-- Right Hand (Anterior - Viewer Left) -->
+              <path class="body-segment" data-region="r_hand" data-part="ant" data-label="Right Hand (Anterior)"
+                d="M 370,231 L 382,235 L 384,250 L 379,268 L 373,268 L 370,272 L 364,270 L 358,266 L 356,252 L 362,240 Z" />
+
+              <!-- Left Upper Arm (Anterior - Viewer Right) -->
+              <path class="body-segment" data-region="l_u_arm" data-part="ant" data-label="Left Upper Arm (Anterior)"
+                d="M 492,96 L 485,142 L 501,180 L 516,175 L 503,125 Q 500,103 492,96 Z" />
+
+              <!-- Left Lower Arm (Anterior - Viewer Right) -->
+              <path class="body-segment" data-region="l_l_arm" data-part="ant" data-label="Left Lower Arm (Anterior)"
+                d="M 516,175 L 501,180 L 518,235 L 530,231 Z" />
+
+              <!-- Left Hand (Anterior - Viewer Right) -->
+              <path class="body-segment" data-region="l_hand" data-part="ant" data-label="Left Hand (Anterior)"
+                d="M 530,231 L 518,235 L 516,250 L 521,268 L 527,268 L 530,272 L 536,270 L 542,266 L 544,252 L 538,240 Z" />
+
+              <!-- Right Thigh (Anterior - Viewer Left) -->
+              <path class="body-segment" data-region="r_thigh" data-part="ant" data-label="Right Thigh (Anterior)"
+                d="M 416,196 L 442,214 L 446,230 L 446,315 L 420,315 L 413,222 Z" />
+
+              <!-- Right Leg (Anterior - Viewer Left) -->
+              <path class="body-segment" data-region="r_leg" data-part="ant" data-label="Right Lower Leg (Anterior)"
+                d="M 420,315 L 446,315 L 442,418 L 428,418 L 418,365 Z" />
+
+              <!-- Right Foot (Anterior - Viewer Left) -->
+              <path class="body-segment" data-region="r_foot" data-part="ant" data-label="Right Foot (Anterior)"
+                d="M 428,418 L 442,418 L 443,438 Q 430,444 418,436 Z" />
+
+              <!-- Left Thigh (Anterior - Viewer Right) -->
+              <path class="body-segment" data-region="l_thigh" data-part="ant" data-label="Left Thigh (Anterior)"
+                d="M 484,196 L 458,214 L 454,230 L 454,315 L 480,315 L 487,222 Z" />
+
+              <!-- Left Leg (Anterior - Viewer Right) -->
+              <path class="body-segment" data-region="l_leg" data-part="ant" data-label="Left Lower Leg (Anterior)"
+                d="M 454,315 L 480,315 L 482,365 L 472,418 L 458,418 Z" />
+
+              <!-- Left Foot (Anterior - Viewer Right) -->
+              <path class="body-segment" data-region="l_foot" data-part="ant" data-label="Left Foot (Anterior)"
+                d="M 458,418 L 472,418 L 482,436 Q 470,444 457,438 Z" />
+
+              <!-- Anatomical Detail Lines (Anterior Pectorals, Navel, Dashed Seams) -->
+              <path class="body-outline-detail" d="M 422,126 Q 436,133 448,127" />
+              <path class="body-outline-detail" d="M 478,126 Q 464,133 452,127" />
+              <ellipse class="body-outline-detail" cx="450" cy="172" rx="2.5" ry="1.5" />
+              <path class="dashed-divider" d="M 436,90 Q 450,95 464,90" />
+              <path class="dashed-divider" d="M 408,96 L 415,142" />
+              <path class="dashed-divider" d="M 492,96 L 485,142" />
+              <path class="dashed-divider" d="M 416,196 L 442,214" />
+              <path class="dashed-divider" d="M 484,196 L 458,214" />
+            </g>
+
+            <!-- ========================================================= -->
+            <!-- LEGEND (2nd Degree vs 3rd Degree matching original chart) -->
+            <!-- ========================================================= -->
+            <g transform="translate(262, 412)">
+              <rect x="0" y="0" width="14" height="14" fill="url(#hatch2nd)" stroke="#1e293b" stroke-width="1.3" />
+              <text x="20" y="11" font-size="12" font-weight="600" fill="#0f172a">2nd Degree</text>
+
+              <rect x="0" y="22" width="14" height="14" fill="#111827" stroke="#1e293b" stroke-width="1.3" />
+              <text x="20" y="33" font-size="12" font-weight="600" fill="#0f172a">3rd Degree</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Live TBSA Summary Pills under Diagram -->
+        <div class="w-full grid grid-cols-3 gap-2.5 mt-2 pt-3 border-t border-slate-200 text-center">
+          <div class="bg-slate-50 border border-slate-300 rounded-lg p-2">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">2nd Degree (2&deg;)</div>
+            <div id="kpi-2nd" class="text-lg sm:text-xl font-extrabold text-slate-800">0.0%</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-300 rounded-lg p-2">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">3rd Degree (3&deg;)</div>
+            <div id="kpi-3rd" class="text-lg sm:text-xl font-extrabold text-slate-950">0.0%</div>
+          </div>
+          <div class="bg-sky-50 border-2 border-sky-600 rounded-lg p-2">
+            <div class="text-[11px] font-bold text-sky-800 uppercase">Total TBSA %</div>
+            <div id="kpi-total" class="text-lg sm:text-xl font-extrabold text-sky-900">0.0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOWER SECTION: Left Lund & Browder Table & Right Clinical Goals / Triage -->
+    <div class="print-bottom-grid grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6">
+
+      <!-- LUND & BROWDER TABLE (8 cols on lg) -->
+      <div class="print-bottom-left lg:col-span-8">
+        <div class="overflow-x-auto border-2 border-slate-900 rounded-lg">
+          <table class="w-full border-collapse text-xs text-center">
+            <thead>
+              <tr class="bg-slate-100 border-b-2 border-slate-900 font-bold text-slate-900">
+                <th class="border-r border-slate-800 px-2 py-1.5 text-left min-w-[92px]">Area</th>
+                <th id="col-hdr-0" onclick="setAgeFromColumn(0)" title="Click to select Birth–1 y." class="border-r border-slate-700 px-1.5 py-1.5 cursor-pointer hover:bg-amber-100 transition">Birth–<br>1 y.</th>
+                <th id="col-hdr-1" onclick="setAgeFromColumn(1)" title="Click to select 1–4 y." class="border-r border-slate-700 px-1.5 py-1.5 cursor-pointer hover:bg-amber-100 transition">1–4<br>y.</th>
+                <th id="col-hdr-2" onclick="setAgeFromColumn(2)" title="Click to select 5–9 y." class="border-r border-slate-700 px-1.5 py-1.5 cursor-pointer hover:bg-amber-100 transition">5–9<br>y.</th>
+                <th id="col-hdr-3" onclick="setAgeFromColumn(3)" title="Click to select 10–14 y." class="border-r border-slate-700 px-1.5 py-1.5 cursor-pointer hover:bg-amber-100 transition">10–14<br>y.</th>
+                <th id="col-hdr-4" onclick="setAgeFromColumn(4)" title="Click to select 15 y." class="border-r border-slate-700 px-1.5 py-1.5 cursor-pointer hover:bg-amber-100 transition">15<br>y.</th>
+                <th id="col-hdr-5" onclick="setAgeFromColumn(5)" title="Click to select Adult" class="border-r-2 border-slate-900 px-1.5 py-1.5 cursor-pointer hover:bg-amber-100 transition">Adult</th>
+                <th class="border-r border-slate-700 px-2 py-1.5 w-16 bg-slate-200/70">2&deg;</th>
+                <th class="border-r border-slate-700 px-2 py-1.5 w-16 bg-slate-200/70">3&deg;</th>
+                <th class="px-2 py-1.5 w-20 bg-sky-100 text-sky-950">TBSA %</th>
+              </tr>
+            </thead>
+            <tbody id="lund-table-body">
+              <!-- Populated dynamically by JavaScript -->
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-slate-900 font-extrabold bg-slate-100 text-slate-950">
+                <td colspan="7" class="border-r-2 border-slate-900 px-3 py-2 text-right tracking-wide">TOTAL</td>
+                <td id="total-2nd" class="border-r border-slate-700 px-2 py-2 text-slate-900">0</td>
+                <td id="total-3rd" class="border-r border-slate-700 px-2 py-2 text-slate-950">0</td>
+                <td id="total-tbsa" class="px-2 py-2 bg-sky-200 text-sky-950 text-sm">0%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="no-print text-[11px] text-slate-500 mt-1.5">
+          Tip: Paired regions (Head, Neck, Arms, Hands, Thighs, Legs, Feet) split evenly between anterior and posterior halves when clicked on the diagram. You may also type directly into any 2&deg; or 3&deg; cell for partial-region burns.
+        </p>
+      </div>
+
+      <!-- CLINICAL GOALS, ADMISSION LOCATION & IV ACCESS NOTES (4 cols on lg) -->
+      <div class="print-bottom-right lg:col-span-4 flex flex-col justify-between space-y-4 text-xs text-slate-800">
+        
+        <!-- Goals -->
+        <div class="border border-slate-300 rounded-lg p-3 bg-slate-50/70">
+          <h4 class="font-bold underline text-slate-900 mb-1">Goals:</h4>
+          <p class="font-medium">UOP: 0.5–1 mL/kg/hr</p>
+          <div id="uop-target-display" class="hidden mt-1 mb-1 bg-white border border-slate-300 rounded px-2 py-1 text-[11px] font-semibold text-sky-900">
+            Target UOP: <span id="calc-uop-range" class="font-bold">— mL/hr</span>
+          </div>
+          <p class="mt-1">Age appropriate vital signs</p>
+        </div>
+
+        <!-- Admission Location (Dynamically Highlighted) -->
+        <div class="border border-slate-300 rounded-lg p-3 bg-slate-50/70">
+          <h4 class="font-bold underline text-slate-900 mb-1.5">Admission location:</h4>
+          <ul class="space-y-1.5">
+            <li id="admit-floor" class="p-1.5 rounded border border-transparent transition-colors">
+              <span class="font-semibold">&lt;10% TBSA burn:</span> floor
+            </li>
+            <li id="admit-inter" class="p-1.5 rounded border border-transparent transition-colors">
+              <span class="font-semibold">10–14% TBSA burn:</span> intermediate
+            </li>
+            <li id="admit-icu" class="p-1.5 rounded border border-transparent transition-colors">
+              <span class="font-semibold">&ge; 15% TBSA burn, inhalational injury, or intubated child, SJS, SSSS:</span> ICU
+            </li>
+          </ul>
+        </div>
+
+        <!-- IV Access -->
+        <div id="iv-access-box" class="border border-slate-300 rounded-lg p-3 bg-slate-50/70 transition-colors">
+          <h4 class="font-bold underline text-slate-900 mb-1">IV access:</h4>
+          <p class="leading-relaxed">
+            &gt;15% TBSA burn deep partial or full thickness burn, inhalation injury, child needing multiple debridement, or intubated child &rarr; consider central venous access for resuscitation, lab draws, prolonged stay
+          </p>
+        </div>
+
+        <!-- Initial OR / Sedation Procedure -->
+        <div id="or-procedure-box" class="border border-slate-300 rounded-lg p-3 bg-slate-50/70 transition-colors">
+          <p class="leading-relaxed">
+            <span class="font-semibold">Initial OR/sedation procedure for burns &gt;15%</span><br>
+            nasal gastric feeding tube, foley catheter, central venous access
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- FLUID RESUSCITATION & MAINTENANCE SECTION (Below Diagram and Table) -->
+    <section class="mt-6 pt-6 border-t-2 border-slate-900">
+      <div class="border-2 border-slate-900 rounded-lg p-4 bg-slate-50/70 space-y-3 text-xs leading-relaxed">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-2">
+          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide">
+            Pre-Hospital, Resuscitation &amp; Maintenance Fluids
+          </h3>
+          <span class="text-[11px] font-semibold text-slate-600">Normosol or Lactated Ringer's (LR)</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white border border-slate-300 rounded-lg p-3 space-y-2">
+            <label for="prehospital-fluid" class="block font-bold text-slate-900">
+              Pre-hospital fluid received (mL):
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                type="number"
+                id="prehospital-fluid"
+                min="0"
+                step="50"
+                placeholder="0"
+                oninput="recalculateAll()"
+                class="w-32 border-b-2 border-slate-800 bg-white px-2 py-1 font-semibold text-slate-900 focus:outline-none focus:border-sky-600 rounded-t"
+              />
+              <span class="text-slate-600 text-[11px]">mL (deducted from 1st 8h)</span>
+            </div>
+
+            <div id="labs-alert-box" class="p-2 rounded border border-transparent transition-colors">
+              <p class="font-semibold text-slate-800">Obtain: CBC, chem 10, lactic acid, ABG or VBG</p>
+              <p class="text-slate-700">Burns &ge; 15% should have repeat labs 4 h after arrival to aid in resuscitation</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-300 rounded-lg p-3 space-y-1.5">
+            <p class="font-bold underline text-slate-900">Resuscitation fluid: (normosol or LR)</p>
+            <p class="text-slate-800">Modified Brooke's: <span class="font-semibold">2 mL &times; kg &times; %TBSA</span></p>
+            <p class="text-slate-700">Give half in the first 8 h after injury</p>
+            <p class="text-slate-700">Give remainder over next 16 h</p>
+
+            <!-- Live Modified Brooke's Calculator Output -->
+            <div id="resus-calc-box" class="mt-2 bg-slate-50 border border-slate-300 rounded-md p-2.5 space-y-1 text-[11px]">
+              <div class="flex justify-between font-bold text-slate-900 border-b border-slate-200 pb-1">
+                <span>24h Total Resuscitation:</span>
+                <span id="calc-resus-total" class="text-sky-700">— mL</span>
+              </div>
+              <div class="flex justify-between text-slate-800">
+                <span>First 8h (50%):</span>
+                <span class="font-semibold"><span id="calc-resus-8h">— mL</span> (<span id="calc-resus-8h-rate">— mL/hr</span>)</span>
+              </div>
+              <div id="prehospital-adjusted-note" class="hidden flex justify-between text-emerald-700 font-semibold">
+                <span>Remaining 1st 8h (after pre-hosp):</span>
+                <span id="calc-resus-8h-rem">— mL</span>
+              </div>
+              <div class="flex justify-between text-slate-800">
+                <span>Next 16h (50%):</span>
+                <span class="font-semibold"><span id="calc-resus-16h">— mL</span> (<span id="calc-resus-16h-rate">— mL/hr</span>)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-300 rounded-lg p-3 flex flex-col justify-between space-y-2">
+            <div>
+              <p class="font-bold underline text-slate-900">Maintenance fluid: (normosol or LR)</p>
+              <p class="text-slate-700 mt-1">4–2–1 rule ** add D5 to maintenance portion of fluid</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-300 rounded-md px-2.5 py-2 flex justify-between items-center text-[11px]">
+              <span class="font-medium text-slate-700">4–2–1 Hourly Rate:</span>
+              <span id="calc-maint-rate" class="font-bold text-slate-900 text-xs">— mL/hr</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Exact Lund & Browder Table Values matching the provided medical form.
+     * Age columns index:
+     * 0: Birth–1 y.
+     * 1: 1–4 y.
+     * 2: 5–9 y.
+     * 3: 10–14 y.
+     * 4: 15 y.
+     * 5: Adult
+     */
+    const LUND_DATA = [
+      { id: 'head',       name: 'Head',        values: [19, 17, 13, 11, 9, 7],       paired: true  },
+      { id: 'neck',       name: 'Neck',        values: [2, 2, 2, 2, 2, 2],          paired: true  },
+      { id: 'ant_trunk',  name: 'Ant. Trunk',  values: [13, 13, 13, 13, 13, 13],    paired: false },
+      { id: 'post_trunk', name: 'Post. Trunk', values: [13, 13, 13, 13, 13, 13],    paired: false },
+      { id: 'r_buttock',  name: 'R. Buttock',  values: [2.5, 2.5, 2.5, 2.5, 2.5, 2.5], paired: false },
+      { id: 'l_buttock',  name: 'L. Buttock',  values: [2.5, 2.5, 2.5, 2.5, 2.5, 2.5], paired: false },
+      { id: 'genitalia',  name: 'Genitalia',   values: [1, 1, 1, 1, 1, 1],          paired: false },
+      { id: 'r_u_arm',    name: 'R.U. Arm',    values: [4, 4, 4, 4, 4, 4],          paired: true  },
+      { id: 'l_u_arm',    name: 'L.U. Arm',    values: [4, 4, 4, 4, 4, 4],          paired: true  },
+      { id: 'r_l_arm',    name: 'R.L. Arm',    values: [3, 3, 3, 3, 3, 3],          paired: true  },
+      { id: 'l_l_arm',    name: 'L.L. Arm',    values: [3, 3, 3, 3, 3, 3],          paired: true  },
+      { id: 'r_hand',     name: 'R. Hand',     values: [2.5, 2.5, 2.5, 2.5, 2.5, 2.5], paired: true },
+      { id: 'l_hand',     name: 'L. Hand',     values: [2.5, 2.5, 2.5, 2.5, 2.5, 2.5], paired: true },
+      { id: 'r_thigh',    name: 'R. Thigh',    values: [5.5, 6.5, 8, 8.5, 9, 9.5],  paired: true  },
+      { id: 'l_thigh',    name: 'L. Thigh',    values: [5.5, 6.5, 8, 8.5, 9, 9.5],  paired: true  },
+      { id: 'r_leg',      name: 'R. Leg',      values: [5, 5, 5.5, 6, 6.5, 7],      paired: true  },
+      { id: 'l_leg',      name: 'L. Leg',      values: [5, 5, 5.5, 6, 6.5, 7],      paired: true  },
+      { id: 'r_foot',     name: 'R. Foot',     values: [3.5, 3.5, 3.5, 3.5, 3.5, 3.5], paired: true },
+      { id: 'l_foot',     name: 'L. Foot',     values: [3.5, 3.5, 3.5, 3.5, 3.5, 3.5], paired: true }
+    ];
+
+    const AGE_LABELS = ['Birth–1 y.', '1–4 y.', '5–9 y.', '10–14 y.', '15 y.', 'Adult'];
+
+    // Application State
+    let activeAgeCol = 5; // Default Adult
+    let activeAgeUnit = 'yr'; // 'yr' | 'mo'
+    let activeTool = 'cycle'; // 'cycle' | '2nd' | '3rd' | 'clear'
+    let regionState = {};
+
+    /**
+     * Initializes or resets the burn state for all anatomical regions.
+     */
+    function initState() {
+      regionState = {};
+      LUND_DATA.forEach(item => {
+        regionState[item.id] = {
+          parts: item.paired ? { ant: 0, post: 0 } : { full: 0 },
+          manualOverride: false,
+          deg2: 0,
+          deg3: 0
+        };
+      });
+    }
+
+    /**
+     * Formats numeric percentages cleanly without trailing .0 when whole.
+     */
+    function formatNum(num) {
+      if (!num || Math.abs(num) < 0.001) return '0';
+      return Number(num.toFixed(2)).toString();
+    }
+
+    /**
+     * Sets the active click/brush mode for the body diagram.
+     */
+    function setActiveTool(tool) {
+      activeTool = tool;
+      const tools = ['cycle', '2nd', '3rd', 'clear'];
+      tools.forEach(t => {
+        const btn = document.getElementById(`tool-${t}`);
+        if (!btn) return;
+        if (t === tool) {
+          btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300', 'hover:bg-slate-50');
+          btn.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
+        } else {
+          btn.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+          btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300', 'hover:bg-slate-50');
+        }
+      });
+    }
+
+    /**
+     * Builds the Lund & Browder table rows dynamically.
+     */
+    function buildTable() {
+      const tbody = document.getElementById('lund-table-body');
+      tbody.innerHTML = '';
+
+      LUND_DATA.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.id = `row-${item.id}`;
+        tr.className = 'border-b border-slate-400 hover:bg-slate-50 transition-colors';
+
+        let html = `<td class="border border-slate-700 px-2 py-1 text-left font-semibold text-slate-800">${item.name}</td>`;
+
+        item.values.forEach((val, idx) => {
+          html += `<td id="age-cell-${item.id}-${idx}" class="border border-slate-700 px-1.5 py-1 age-cell-${idx} text-slate-700 transition-colors">${val}</td>`;
+        });
+
+        html += `
+          <td class="border-l-2 border-slate-800 border-r border-slate-700 p-0.5 bg-white">
+            <input type="number" id="in-2nd-${item.id}" min="0" max="100" step="0.25" value="0"
+              oninput="handleTableManualInput('${item.id}')"
+              class="w-full text-center text-xs font-semibold text-slate-800 py-0.5 focus:outline-none focus:bg-sky-50 rounded" />
+          </td>
+          <td class="border border-slate-700 p-0.5 bg-white">
+            <input type="number" id="in-3rd-${item.id}" min="0" max="100" step="0.25" value="0"
+              oninput="handleTableManualInput('${item.id}')"
+              class="w-full text-center text-xs font-semibold text-slate-800 py-0.5 focus:outline-none focus:bg-sky-50 rounded" />
+          </td>
+          <td id="cell-tbsa-${item.id}" class="border border-slate-700 px-2 py-1 font-bold text-slate-900 bg-sky-50/40">0</td>
+        `;
+
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * Attaches hover and click interactions to all SVG anatomical paths.
+     */
+    function attachSvgEvents() {
+      const readout = document.getElementById('hover-readout');
+      const segments = document.querySelectorAll('.body-segment');
+
+      segments.forEach(seg => {
+        seg.addEventListener('mouseenter', () => {
+          const regionId = seg.dataset.region;
+          const label = seg.dataset.label;
+          const item = LUND_DATA.find(d => d.id === regionId);
+          if (!item) return;
+
+          const fullVal = item.values[activeAgeCol];
+          const segVal = item.paired ? (fullVal / 2) : fullVal;
+          readout.textContent = `${label} — Worth ${formatNum(segVal)}% TBSA (${AGE_LABELS[activeAgeCol]})`;
+        });
+
+        seg.addEventListener('mouseleave', () => {
+          readout.textContent = 'Hover or click any body region below to mark 2nd or 3rd degree burns';
+        });
+
+        seg.addEventListener('click', () => {
+          const regionId = seg.dataset.region;
+          const part = seg.dataset.part;
+          const st = regionState[regionId];
+          if (!st) return;
+
+          const currentDeg = st.parts[part] || 0;
+          let nextDeg = 0;
+
+          if (activeTool === 'cycle') {
+            nextDeg = currentDeg === 0 ? 2 : (currentDeg === 2 ? 3 : 0);
+          } else if (activeTool === '2nd') {
+            nextDeg = currentDeg === 2 ? 0 : 2;
+          } else if (activeTool === '3rd') {
+            nextDeg = currentDeg === 3 ? 0 : 3;
+          } else if (activeTool === 'clear') {
+            nextDeg = 0;
+          }
+
+          st.parts[part] = nextDeg;
+          st.manualOverride = false;
+          syncSvgVisuals();
+          recalculateAll();
+        });
+      });
+    }
+
+    /**
+     * Updates SVG segment CSS classes (`deg-2`, `deg-3`) to match state.
+     */
+    function syncSvgVisuals() {
+      const segments = document.querySelectorAll('.body-segment');
+      segments.forEach(seg => {
+        const regionId = seg.dataset.region;
+        const part = seg.dataset.part;
+        const deg = regionState[regionId]?.parts?.[part] || 0;
+
+        seg.classList.remove('deg-2', 'deg-3');
+        if (deg === 2) seg.classList.add('deg-2');
+        if (deg === 3) seg.classList.add('deg-3');
+      });
+    }
+
+    /**
+     * Handles manual user typing inside the 2° or 3° table cells.
+     */
+    function handleTableManualInput(regionId) {
+      const st = regionState[regionId];
+      if (!st) return;
+
+      const val2 = Math.max(0, parseFloat(document.getElementById(`in-2nd-${regionId}`).value) || 0);
+      const val3 = Math.max(0, parseFloat(document.getElementById(`in-3rd-${regionId}`).value) || 0);
+
+      st.manualOverride = true;
+      st.deg2 = val2;
+      st.deg3 = val3;
+
+      recalculateAll(regionId);
+    }
+
+    /**
+     * Recalculates all Lund & Browder table totals, BSA, Modified Brooke's resuscitation,
+     * 4-2-1 maintenance fluids, and dynamic clinical triage alerts.
+     */
+    function recalculateAll(skipInputSyncRegionId = null) {
+      let sum2nd = 0;
+      let sum3rd = 0;
+
+      LUND_DATA.forEach(item => {
+        const st = regionState[item.id];
+        const ageMaxVal = item.values[activeAgeCol];
+
+        if (!st.manualOverride) {
+          let d2 = 0;
+          let d3 = 0;
+
+          if (item.paired) {
+            const halfVal = ageMaxVal / 2;
+            if (st.parts.ant === 2) d2 += halfVal;
+            if (st.parts.ant === 3) d3 += halfVal;
+            if (st.parts.post === 2) d2 += halfVal;
+            if (st.parts.post === 3) d3 += halfVal;
+          } else {
+            if (st.parts.full === 2) d2 = ageMaxVal;
+            if (st.parts.full === 3) d3 = ageMaxVal;
+          }
+
+          st.deg2 = d2;
+          st.deg3 = d3;
+        }
+
+        if (skipInputSyncRegionId !== item.id) {
+          const in2 = document.getElementById(`in-2nd-${item.id}`);
+          const in3 = document.getElementById(`in-3rd-${item.id}`);
+          if (in2) in2.value = formatNum(st.deg2);
+          if (in3) in3.value = formatNum(st.deg3);
+        }
+
+        const rowTotal = st.deg2 + st.deg3;
+        const tbsaCell = document.getElementById(`cell-tbsa-${item.id}`);
+        const rowEl = document.getElementById(`row-${item.id}`);
+
+        if (tbsaCell) tbsaCell.textContent = formatNum(rowTotal);
+        if (rowEl) {
+          if (rowTotal > 0) {
+            rowEl.classList.add('bg-sky-50/60');
+          } else {
+            rowEl.classList.remove('bg-sky-50/60');
+          }
+        }
+
+        // Highlight the active age column cell light red if this region is selected/burned
+        for (let idx = 0; idx < 6; idx++) {
+          const ageCell = document.getElementById(`age-cell-${item.id}-${idx}`);
+          if (!ageCell) continue;
+          const isSelectedForActiveAge = (idx === activeAgeCol && rowTotal > 0);
+          if (isSelectedForActiveAge) {
+            ageCell.classList.remove('bg-amber-100/80', 'text-slate-950');
+            ageCell.classList.add('bg-rose-200', 'text-rose-950', 'font-extrabold', 'ring-1', 'ring-inset', 'ring-rose-400');
+          } else {
+            ageCell.classList.remove('bg-rose-200', 'text-rose-950', 'font-extrabold', 'ring-1', 'ring-inset', 'ring-rose-400');
+            if (idx === activeAgeCol) {
+              ageCell.classList.add('bg-amber-100/80', 'font-bold', 'text-slate-950');
+            }
+          }
+        }
+
+        sum2nd += st.deg2;
+        sum3rd += st.deg3;
+      });
+
+      const totalTBSA = sum2nd + sum3rd;
+
+      // Update Table Footer & Diagram KPIs
+      document.getElementById('total-2nd').textContent = formatNum(sum2nd);
+      document.getElementById('total-3rd').textContent = formatNum(sum3rd);
+      document.getElementById('total-tbsa').textContent = `${formatNum(totalTBSA)}%`;
+
+      document.getElementById('kpi-2nd').textContent = `${sum2nd.toFixed(1)}%`;
+      document.getElementById('kpi-3rd').textContent = `${sum3rd.toFixed(1)}%`;
+      document.getElementById('kpi-total').textContent = `${totalTBSA.toFixed(1)}%`;
+
+      // Anthropometrics, Mosteller BSA, Fluid Resuscitation & Maintenance
+      const heightCm = parseFloat(document.getElementById('patient-height').value);
+      const weightKg = parseFloat(document.getElementById('patient-weight').value);
+      const prehospitalMl = parseFloat(document.getElementById('prehospital-fluid').value) || 0;
+
+      // Mosteller Total BSA (m^2) = sqrt((height_cm * weight_kg) / 3600)
+      if (!isNaN(heightCm) && heightCm > 0 && !isNaN(weightKg) && weightKg > 0) {
+        const totalBsa = Math.sqrt((heightCm * weightKg) / 3600);
+        const burnedBsa = totalBsa * (totalTBSA / 100);
+        document.getElementById('calc-total-bsa').textContent = `${totalBsa.toFixed(2)} m²`;
+        document.getElementById('calc-burned-bsa').textContent = `${burnedBsa.toFixed(2)} m²`;
+      } else {
+        document.getElementById('calc-total-bsa').textContent = '— m²';
+        document.getElementById('calc-burned-bsa').textContent = '— m²';
+      }
+
+      // Weight-dependent calculations: Modified Brooke's, 4-2-1 Maintenance, Target UOP
+      if (!isNaN(weightKg) && weightKg > 0) {
+        // 4-2-1 Maintenance Rate
+        let maintRate = 0;
+        if (weightKg <= 10) {
+          maintRate = weightKg * 4;
+        } else if (weightKg <= 20) {
+          maintRate = 40 + (weightKg - 10) * 2;
+        } else {
+          maintRate = 60 + (weightKg - 20) * 1;
+        }
+        document.getElementById('calc-maint-rate').textContent = `${Math.round(maintRate)} mL/hr`;
+
+        // Target Urine Output (0.5 - 1 mL/kg/hr)
+        const uopLow = (weightKg * 0.5).toFixed(1).replace(/\.0$/, '');
+        const uopHigh = (weightKg * 1.0).toFixed(1).replace(/\.0$/, '');
+        document.getElementById('calc-uop-range').textContent = `${uopLow}–${uopHigh} mL/hr`;
+        document.getElementById('uop-target-display').classList.remove('hidden');
+
+        // Modified Brooke's: 2 mL x kg x %TBSA
+        if (totalTBSA > 0) {
+          const totalResus = 2 * weightKg * totalTBSA;
+          const first8h = totalResus / 2;
+          const next16h = totalResus / 2;
+
+          document.getElementById('calc-resus-total').textContent = `${Math.round(totalResus).toLocaleString()} mL`;
+          document.getElementById('calc-resus-8h').textContent = `${Math.round(first8h).toLocaleString()} mL`;
+          document.getElementById('calc-resus-8h-rate').textContent = `${Math.round(first8h / 8).toLocaleString()} mL/hr`;
+          document.getElementById('calc-resus-16h').textContent = `${Math.round(next16h).toLocaleString()} mL`;
+          document.getElementById('calc-resus-16h-rate').textContent = `${Math.round(next16h / 16).toLocaleString()} mL/hr`;
+
+          const remNote = document.getElementById('prehospital-adjusted-note');
+          if (prehospitalMl > 0) {
+            const rem8h = Math.max(0, first8h - prehospitalMl);
+            document.getElementById('calc-resus-8h-rem').textContent = `${Math.round(rem8h).toLocaleString()} mL (${Math.round(rem8h / 8)} mL/hr over 8h)`;
+            remNote.classList.remove('hidden');
+          } else {
+            remNote.classList.add('hidden');
+          }
+        } else {
+          document.getElementById('calc-resus-total').textContent = '0 mL';
+          document.getElementById('calc-resus-8h').textContent = '0 mL';
+          document.getElementById('calc-resus-8h-rate').textContent = '0 mL/hr';
+          document.getElementById('calc-resus-16h').textContent = '0 mL';
+          document.getElementById('calc-resus-16h-rate').textContent = '0 mL/hr';
+          document.getElementById('prehospital-adjusted-note').classList.add('hidden');
+        }
+      } else {
+        document.getElementById('calc-maint-rate').textContent = '— mL/hr';
+        document.getElementById('uop-target-display').classList.add('hidden');
+        document.getElementById('calc-resus-total').textContent = '— mL';
+        document.getElementById('calc-resus-8h').textContent = '— mL';
+        document.getElementById('calc-resus-8h-rate').textContent = '— mL/hr';
+        document.getElementById('calc-resus-16h').textContent = '— mL';
+        document.getElementById('calc-resus-16h-rate').textContent = '— mL/hr';
+        document.getElementById('prehospital-adjusted-note').classList.add('hidden');
+      }
+
+      // Clinical Triage & Protocol Highlighting
+      const hasInhalation = document.getElementById('cb-inhalation').checked;
+      const labsBox = document.getElementById('labs-alert-box');
+      const admitFloor = document.getElementById('admit-floor');
+      const admitInter = document.getElementById('admit-inter');
+      const admitIcu = document.getElementById('admit-icu');
+      const ivBox = document.getElementById('iv-access-box');
+      const orBox = document.getElementById('or-procedure-box');
+
+      // Reset highlights
+      [admitFloor, admitInter, admitIcu].forEach(el => {
+        el.classList.remove('bg-sky-100', 'border-sky-400', 'bg-amber-100', 'border-amber-400', 'bg-rose-100', 'border-rose-400');
+        el.classList.add('border-transparent');
+      });
+
+      if (totalTBSA > 0 || hasInhalation) {
+        if (totalTBSA >= 15 || hasInhalation) {
+          admitIcu.classList.remove('border-transparent');
+          admitIcu.classList.add('bg-rose-100', 'border-rose-400');
+        } else if (totalTBSA >= 10) {
+          admitInter.classList.remove('border-transparent');
+          admitInter.classList.add('bg-amber-100', 'border-amber-400');
+        } else {
+          admitFloor.classList.remove('border-transparent');
+          admitFloor.classList.add('bg-sky-100', 'border-sky-400');
+        }
+      }
+
+      if (totalTBSA >= 15) {
+        labsBox.classList.remove('border-transparent');
+        labsBox.classList.add('bg-amber-100/80', 'border-amber-400');
+      } else {
+        labsBox.classList.add('border-transparent');
+        labsBox.classList.remove('bg-amber-100/80', 'border-amber-400');
+      }
+
+      if (totalTBSA > 15 || hasInhalation) {
+        ivBox.classList.add('bg-rose-50', 'border-rose-300');
+        ivBox.classList.remove('bg-slate-50/70', 'border-slate-300');
+      } else {
+        ivBox.classList.remove('bg-rose-50', 'border-rose-300');
+        ivBox.classList.add('bg-slate-50/70', 'border-slate-300');
+      }
+
+      if (totalTBSA > 15) {
+        orBox.classList.add('bg-rose-50', 'border-rose-300');
+        orBox.classList.remove('bg-slate-50/70', 'border-slate-300');
+      } else {
+        orBox.classList.remove('bg-rose-50', 'border-rose-300');
+        orBox.classList.add('bg-slate-50/70', 'border-slate-300');
+      }
+    }
+
+    /**
+     * Switches age input unit between years ('yr') and months ('mo').
+     */
+    function setAgeUnit(unit) {
+      if (activeAgeUnit === unit) return;
+      const ageInput = document.getElementById('patient-age');
+      const currentVal = parseFloat(ageInput.value);
+
+      if (!isNaN(currentVal) && currentVal >= 0) {
+        if (unit === 'mo') {
+          ageInput.value = Math.round(currentVal * 12);
+          ageInput.max = '1440';
+          ageInput.step = '1';
+        } else {
+          ageInput.value = Number((currentVal / 12).toFixed(1));
+          ageInput.max = '120';
+          ageInput.step = '0.1';
+        }
+      }
+
+      activeAgeUnit = unit;
+      const btnYr = document.getElementById('age-unit-yr');
+      const btnMo = document.getElementById('age-unit-mo');
+      if (unit === 'yr') {
+        btnYr.className = 'px-1.5 py-0.5 bg-slate-800 text-white transition';
+        btnMo.className = 'px-1.5 py-0.5 bg-white text-slate-700 hover:bg-slate-100 transition';
+      } else {
+        btnMo.className = 'px-1.5 py-0.5 bg-slate-800 text-white transition';
+        btnYr.className = 'px-1.5 py-0.5 bg-white text-slate-700 hover:bg-slate-100 transition';
+      }
+
+      handleAgeChange();
+    }
+
+    /**
+     * Maps patient age to the active Lund & Browder column index and updates highlights.
+     */
+    function handleAgeChange() {
+      const ageInput = document.getElementById('patient-age');
+      const rawAge = parseFloat(ageInput ? ageInput.value : 30);
+      const ageYears = activeAgeUnit === 'mo' ? (rawAge / 12) : rawAge;
+
+      let col = 5; // Adult default
+      if (!isNaN(ageYears) && ageYears >= 0) {
+        if (ageYears < 1) col = 0;
+        else if (ageYears < 5) col = 1;
+        else if (ageYears < 10) col = 2;
+        else if (ageYears < 15) col = 3;
+        else if (ageYears < 16) col = 4;
+        else col = 5;
+      }
+
+      activeAgeCol = col;
+      const badge = document.getElementById('age-bracket-badge');
+      if (badge) badge.textContent = `Group: ${AGE_LABELS[col]}`;
+
+      for (let i = 0; i < 6; i++) {
+        const hdr = document.getElementById(`col-hdr-${i}`);
+        if (hdr) {
+          if (i === col) {
+            hdr.classList.add('bg-amber-200', 'text-slate-950');
+            hdr.classList.remove('bg-slate-100');
+          } else {
+            hdr.classList.remove('bg-amber-200', 'text-slate-950');
+          }
+        }
+        document.querySelectorAll(`.age-cell-${i}`).forEach(cell => {
+          if (i === col) {
+            cell.classList.add('bg-amber-100/80', 'font-bold', 'text-slate-950');
+          } else {
+            cell.classList.remove('bg-amber-100/80', 'font-bold', 'text-slate-950', 'bg-rose-200', 'text-rose-950', 'font-extrabold', 'ring-1', 'ring-inset', 'ring-rose-400');
+          }
+        });
+      }
+
+      recalculateAll();
+    }
+
+    /**
+     * Allows clicking any column header in the Lund & Browder table to switch age group.
+     */
+    function setAgeFromColumn(colIdx) {
+      const representativeYears = [0.5, 2, 7, 12, 15, 30];
+      setAgeUnit('yr');
+      const ageInput = document.getElementById('patient-age');
+      if (ageInput) ageInput.value = representativeYears[colIdx];
+      handleAgeChange();
+    }
+
+    /**
+     * Resets all diagram selections, manual table overrides, and patient fields.
+     */
+    function resetForm() {
+      initState();
+      syncSvgVisuals();
+      document.getElementById('patient-name').value = '';
+      document.getElementById('injury-datetime').value = '';
+      document.getElementById('prehospital-fluid').value = '';
+      document.getElementById('patient-height').value = '';
+      document.getElementById('patient-weight').value = '';
+      document.getElementById('other-cause-text').value = '';
+      document.querySelectorAll('.cause-cb').forEach(cb => { cb.checked = false; });
+      setAgeUnit('yr');
+      document.getElementById('patient-age').value = '30';
+      handleAgeChange();
+    }
+
+    /**
+     * Copies a formatted clinical burn & fluid resuscitation summary to the clipboard.
+     */
+    function copyClinicalSummary() {
+      const name = document.getElementById('patient-name').value.trim() || 'Unnamed Patient';
+      const age = document.getElementById('patient-age').value;
+      const weight = document.getElementById('patient-weight').value;
+      const totalTbsa = document.getElementById('total-tbsa').textContent;
+      const deg2 = document.getElementById('total-2nd').textContent;
+      const deg3 = document.getElementById('total-3rd').textContent;
+      const resusTotal = document.getElementById('calc-resus-total').textContent;
+      const resus8h = document.getElementById('calc-resus-8h').textContent;
+      const resus8hRate = document.getElementById('calc-resus-8h-rate').textContent;
+      const resus16h = document.getElementById('calc-resus-16h').textContent;
+      const resus16hRate = document.getElementById('calc-resus-16h-rate').textContent;
+      const maintRate = document.getElementById('calc-maint-rate').textContent;
+
+      const burnedRegions = LUND_DATA
+        .filter(item => (regionState[item.id].deg2 + regionState[item.id].deg3) > 0)
+        .map(item => {
+          const st = regionState[item.id];
+          const parts = [];
+          if (st.deg2 > 0) parts.push(`2°: ${formatNum(st.deg2)}%`);
+          if (st.deg3 > 0) parts.push(`3°: ${formatNum(st.deg3)}%`);
+          return `- ${item.name}: ${formatNum(st.deg2 + st.deg3)}% (${parts.join(', ')})`;
+        });
+
+      const summary = [
+        `BURN ASSESSMENT SUMMARY`,
+        `Patient: ${name} | Age: ${age} ${activeAgeUnit} (${AGE_LABELS[activeAgeCol]}) | Weight: ${weight || '—'} kg`,
+        `Total TBSA: ${totalTbsa} (2°: ${deg2}%, 3°: ${deg3}%)`,
+        `Burned Areas:\n${burnedRegions.length ? burnedRegions.join('\n') : '- None marked'}`,
+        `Modified Brooke's (24h): ${resusTotal} | First 8h: ${resus8h} (${resus8hRate}) | Next 16h: ${resus16h} (${resus16hRate})`,
+        `Maintenance (4-2-1): ${maintRate}`
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = summary;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const label = document.getElementById('copy-summary-text');
+        if (label) {
+          label.textContent = 'Copied!';
+          setTimeout(() => { label.textContent = 'Copy Summary'; }, 1800);
+        }
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    /**
+     * Prepares form values and triggers the browser print/PDF dialog with full shading preserved.
+     */
+    function printClinicalForm() {
+      // Ensure all input values are reflected in DOM attributes before printing
+      document.querySelectorAll('input').forEach(inp => {
+        if (inp.type === 'checkbox') {
+          if (inp.checked) inp.setAttribute('checked', 'checked');
+          else inp.removeAttribute('checked');
+        } else {
+          inp.setAttribute('value', inp.value);
+        }
+      });
+      window.print();
+    }
+
+    // Initialize Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      initState();
+      buildTable();
+      attachSvgEvents();
+      handleAgeChange();
+    });
+  </script>
+</body>
+</html>
